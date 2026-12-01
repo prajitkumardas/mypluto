@@ -178,7 +178,7 @@ export function LibrarySearch({ initial }: LibrarySearchProps) {
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-white">{suggestion.label}</span>
-                      <span className="block truncate text-[0.64rem] uppercase tracking-[0.06em] text-white/52">
+                      <span className="block truncate type-overline text-white/52">
                         {suggestion.type} {suggestion.meta ? `- ${suggestion.meta}` : ""}
                       </span>
                     </span>

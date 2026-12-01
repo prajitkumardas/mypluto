@@ -7,11 +7,17 @@ import {
   CirclePause,
   CirclePlay,
   Gamepad2,
+  Grid3X3,
   Lightbulb,
+  Maximize2,
+  Minimize2,
+  PawPrint,
   RefreshCw,
   RotateCcw,
   Search,
   Sparkles,
+  Star,
+  Target,
   Timer,
   Trophy
 } from "lucide-react";
@@ -77,25 +83,37 @@ export function WordSearchGame({ onChooseGame, onExit }: {
   const [announcement, setAnnouncement] = useState("Ready to hunt some hidden words?");
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [hydrated, setHydrated] = useState(false);
+  const [invalidCells, setInvalidCells] = useState<GridPosition[]>([]);
+  const [fullscreenSupported, setFullscreenSupported] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const shellRef = useRef<HTMLElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const cellRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const boardRectRef = useRef<DOMRect | null>(null);
   const pointerIdRef = useRef<number | null>(null);
   const selectionStartRef = useRef<GridPosition | null>(null);
   const selectionRef = useRef<GridPosition[]>([]);
   const startedAtRef = useRef(0);
   const hintTimerRef = useRef<number | null>(null);
+  const invalidTimerRef = useRef<number | null>(null);
 
   const config = DIFFICULTY_CONFIG[difficulty];
   const progress = puzzle ? Math.round((foundWords.length / puzzle.words.length) * 100) : 0;
   const hintsUsed = config.hintCount - remainingHints;
   const score = Math.max(0, foundWords.length * config.pointsPerWord - hintsUsed * 5);
   const selectedKeys = useMemo(() => new Set(selection.map(positionKey)), [selection]);
-  const foundCellKeys = useMemo(() => {
-    if (!puzzle) return new Set<string>();
-    return new Set(puzzle.words
-      .filter((placedWord) => foundWords.includes(placedWord.word))
-      .flatMap((placedWord) => placedWord.cells.map(positionKey)));
+  const foundCellTones = useMemo(() => {
+    const tones = new Map<string, number>();
+    if (!puzzle) return tones;
+    puzzle.words.forEach((placedWord, index) => {
+      if (!foundWords.includes(placedWord.word)) return;
+      placedWord.cells.forEach((cell) => tones.set(positionKey(cell), index % 6));
+    });
+    return tones;
   }, [foundWords, puzzle]);
+  const invalidCellKeys = useMemo(() => new Set(invalidCells.map(positionKey)), [invalidCells]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -139,7 +157,42 @@ export function WordSearchGame({ onChooseGame, onExit }: {
 
   useEffect(() => () => {
     if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current);
+    if (invalidTimerRef.current) window.clearTimeout(invalidTimerRef.current);
   }, []);
+
+  useEffect(() => {
+    const capabilityTimer = window.setTimeout(() => setFullscreenSupported(Boolean(document.fullscreenEnabled)), 0);
+    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === shellRef.current);
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => {
+      window.clearTimeout(capabilityTimer);
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+    };
+  }, []);
+
+  useEffect(() => {
+    const dialogOpen = paused || status === "complete";
+    if (dialogOpen) {
+      if (!previousFocusRef.current) previousFocusRef.current = document.activeElement as HTMLElement | null;
+      window.requestAnimationFrame(() => dialogRef.current?.focus());
+      return;
+    }
+    previousFocusRef.current?.focus();
+    previousFocusRef.current = null;
+  }, [paused, status]);
+
+  useEffect(() => {
+    if (!paused) return;
+    const resumeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      startedAtRef.current = getMonotonicTime() - elapsedSeconds * 1000;
+      setPaused(false);
+      setAnnouncement("Game resumed. Keep looking!");
+    };
+    document.addEventListener("keydown", resumeOnEscape);
+    return () => document.removeEventListener("keydown", resumeOnEscape);
+  }, [elapsedSeconds, paused]);
 
   function startPuzzle(nextDifficulty = difficulty, nextCategory = category, seed = createSeed()) {
     const nextPuzzle = createPuzzle(nextCategory, nextDifficulty, seed);
@@ -151,10 +204,12 @@ export function WordSearchGame({ onChooseGame, onExit }: {
     setElapsedSeconds(0);
     setRemainingHints(DIFFICULTY_CONFIG[nextDifficulty].hintCount);
     setHintedCell(null);
+    setInvalidCells([]);
     setPaused(false);
     setStatus("playing");
     setAnnouncement("Puzzle ready. Find your first hidden word!");
     startedAtRef.current = getMonotonicTime();
+    window.requestAnimationFrame(() => shellRef.current?.scrollTo({ top: 0 }));
   }
 
   function restartPuzzle() {
@@ -164,6 +219,7 @@ export function WordSearchGame({ onChooseGame, onExit }: {
     setElapsedSeconds(0);
     setRemainingHints(config.hintCount);
     setHintedCell(null);
+    setInvalidCells([]);
     setPaused(false);
     setStatus("playing");
     setAnnouncement("Puzzle restarted. You have got this!");
@@ -201,31 +257,49 @@ export function WordSearchGame({ onChooseGame, onExit }: {
     if (!canInteract()) return;
     pointerIdRef.current = event.pointerId;
     selectionStartRef.current = position;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    boardRectRef.current = boardRef.current?.getBoundingClientRect() ?? null;
+    boardRef.current?.setPointerCapture(event.pointerId);
     updateSelection([position]);
   }
 
   function movePointerSelection(event: ReactPointerEvent<HTMLDivElement>) {
     if (pointerIdRef.current !== event.pointerId || !selectionStartRef.current) return;
-    const element = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-word-cell]");
-    if (!element || !boardRef.current?.contains(element)) return;
-    const row = Number(element.dataset.row);
-    const column = Number(element.dataset.column);
-    if (!Number.isInteger(row) || !Number.isInteger(column)) return;
-    updateSelection(getLineCells(selectionStartRef.current, { row, column }));
+    const position = getPointerPosition(event.clientX, event.clientY);
+    if (!position) return;
+    updateSelection(getLineCells(selectionStartRef.current, position));
   }
 
   function endPointerSelection(event: ReactPointerEvent<HTMLDivElement>) {
     if (pointerIdRef.current !== event.pointerId) return;
-    submitSelection(selectionRef.current);
+    const endPosition = getPointerPosition(event.clientX, event.clientY);
+    const cells = selectionStartRef.current && endPosition
+      ? getLineCells(selectionStartRef.current, endPosition)
+      : selectionRef.current;
+    submitSelection(cells);
+    if (boardRef.current?.hasPointerCapture(event.pointerId)) boardRef.current.releasePointerCapture(event.pointerId);
+    boardRectRef.current = null;
     pointerIdRef.current = null;
     selectionStartRef.current = null;
   }
 
   function handlePointerCancel() {
+    if (pointerIdRef.current !== null && boardRef.current?.hasPointerCapture(pointerIdRef.current)) {
+      boardRef.current.releasePointerCapture(pointerIdRef.current);
+    }
+    boardRectRef.current = null;
     pointerIdRef.current = null;
     selectionStartRef.current = null;
     cancelSelection();
+  }
+
+  function getPointerPosition(clientX: number, clientY: number): GridPosition | null {
+    if (!puzzle || !boardRectRef.current) return null;
+    const rect = boardRectRef.current;
+    if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+    return {
+      row: Math.min(puzzle.size - 1, Math.floor(((clientY - rect.top) / rect.height) * puzzle.size)),
+      column: Math.min(puzzle.size - 1, Math.floor(((clientX - rect.left) / rect.width) * puzzle.size))
+    };
   }
 
   function handleCellKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -261,6 +335,23 @@ export function WordSearchGame({ onChooseGame, onExit }: {
     if (selectionStartRef.current) updateSelection(getLineCells(selectionStartRef.current, nextPosition));
   }
 
+  function trapDialogFocus(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab") return;
+    const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])'
+    ));
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   function submitSelection(cells: GridPosition[]) {
     if (!puzzle || cells.length < 2) {
       cancelSelection();
@@ -270,6 +361,12 @@ export function WordSearchGame({ onChooseGame, onExit }: {
     const match = puzzle.words.find((placedWord) => samePath(cells, placedWord.cells));
     if (!match) {
       setAnnouncement("Not a hidden word. Try another line.");
+      setInvalidCells(cells);
+      if (invalidTimerRef.current) window.clearTimeout(invalidTimerRef.current);
+      invalidTimerRef.current = window.setTimeout(() => {
+        setInvalidCells([]);
+        invalidTimerRef.current = null;
+      }, 360);
       cancelSelection();
       return;
     }
@@ -280,6 +377,7 @@ export function WordSearchGame({ onChooseGame, onExit }: {
     }
 
     const nextFoundWords = [...foundWords, match.word];
+    setInvalidCells([]);
     setFoundWords(nextFoundWords);
     updateSelection([]);
     if (nextFoundWords.length === puzzle.words.length) {
@@ -312,10 +410,26 @@ export function WordSearchGame({ onChooseGame, onExit }: {
     else onChooseGame();
   }
 
+  async function toggleFullscreen() {
+    if (!fullscreenSupported) return;
+    try {
+      if (document.fullscreenElement === shellRef.current) await document.exitFullscreen();
+      else await shellRef.current?.requestFullscreen();
+    } catch {
+      setAnnouncement("Fullscreen is not available in this browser.");
+    }
+  }
+
   if (status === "setup" || !puzzle) {
     return (
-      <section className={styles.shell} aria-labelledby="word-search-title" data-pluto-modal-scroll="true">
-        <GameHeader onBack={() => leave("exit")} />
+      <section className={styles.shell} aria-labelledby="word-search-title" data-pluto-modal-scroll="true" ref={shellRef}>
+        <GameBackdrop />
+        <GameHeader
+          fullscreenSupported={fullscreenSupported}
+          isFullscreen={isFullscreen}
+          onBack={() => leave("exit")}
+          onToggleFullscreen={toggleFullscreen}
+        />
         <div className={styles.setupCard}>
           <div className={styles.setupIntro}>
             <span className={styles.setupIcon}><Search aria-hidden="true" /></span>
@@ -368,14 +482,20 @@ export function WordSearchGame({ onChooseGame, onExit }: {
   }
 
   return (
-    <section className={styles.shell} aria-labelledby="word-search-title" data-pluto-modal-scroll="true">
-      <GameHeader onBack={() => leave("exit")} />
+    <section className={styles.shell} aria-labelledby="word-search-title" data-pluto-modal-scroll="true" ref={shellRef}>
+      <GameBackdrop />
+      <GameHeader
+        fullscreenSupported={fullscreenSupported}
+        isFullscreen={isFullscreen}
+        onBack={() => leave("exit")}
+        onToggleFullscreen={toggleFullscreen}
+      />
 
       <div className={styles.stats} aria-label="Game progress">
-        <Stat icon={<Check aria-hidden="true" />} label="Words found" value={`${foundWords.length} / ${puzzle.words.length}`} />
+        <Stat icon={<Target aria-hidden="true" />} label="Words found" value={`${foundWords.length} / ${puzzle.words.length}`} />
         <Stat icon={<Timer aria-hidden="true" />} label="Time" value={formatTime(elapsedSeconds)} />
         <Stat icon={<Trophy aria-hidden="true" />} label="Score" value={String(score)} />
-        <div className={styles.progressStat}>
+        <div aria-label={`${progress}% complete`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={progress} className={styles.progressStat} role="progressbar">
           <span>Progress</span>
           <strong>{progress}%</strong>
           <div className={styles.progressTrack} aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>
@@ -383,11 +503,24 @@ export function WordSearchGame({ onChooseGame, onExit }: {
       </div>
 
       <div className={styles.gameLayout}>
+        <div className={styles.mascotColumn} aria-hidden="true">
+          <span className={styles.mascotMoon} />
+          <Image
+            alt=""
+            className={styles.mascot}
+            height={787}
+            loading="eager"
+            sizes="(min-width: 1440px) 270px, (min-width: 1200px) 210px, 1px"
+            src="/images/play/word-search/pluto-detective.webp"
+            width={720}
+          />
+          <span className={styles.mascotRock} />
+        </div>
         <div className={styles.boardColumn}>
           <div className={styles.contextBar}>
-            <span>{DIFFICULTY_LABELS[difficulty]}</span>
-            <span>{CATEGORY_LABELS[category]}</span>
-            <span>{puzzle.size} × {puzzle.size}</span>
+            <span className={styles.primaryChip}><Star aria-hidden="true" /> {DIFFICULTY_LABELS[difficulty]}</span>
+            <span><PawPrint aria-hidden="true" /> {CATEGORY_LABELS[category]}</span>
+            <span><Grid3X3 aria-hidden="true" /> {puzzle.size} × {puzzle.size}</span>
           </div>
 
           <div className={styles.boardFrame}>
@@ -399,20 +532,26 @@ export function WordSearchGame({ onChooseGame, onExit }: {
               onPointerUp={endPointerSelection}
               ref={boardRef}
               role="grid"
-              style={{ "--word-grid-size": puzzle.size } as React.CSSProperties}
+              style={{
+                "--word-cell-font-size": getWordCellFontSize(puzzle.size),
+                "--word-grid-size": puzzle.size
+              } as React.CSSProperties}
             >
               {puzzle.grid.flatMap((row, rowIndex) => row.map((letter, columnIndex) => {
                 const index = rowIndex * puzzle.size + columnIndex;
                 const position = { row: rowIndex, column: columnIndex };
                 const key = positionKey(position);
-                const found = foundCellKeys.has(key);
+                const foundTone = foundCellTones.get(key);
+                const found = foundTone !== undefined;
                 const selected = selectedKeys.has(key);
                 const hinted = hintedCell?.row === rowIndex && hintedCell.column === columnIndex;
+                const invalid = invalidCellKeys.has(key);
                 return (
                   <button
                     aria-label={`Row ${rowIndex + 1}, column ${columnIndex + 1}, letter ${letter}${found ? ", part of a found word" : ""}`}
-                    className={cn(styles.cell, selected && styles.cellSelected, found && styles.cellFound, hinted && styles.cellHinted)}
+                    className={cn(styles.cell, selected && styles.cellSelected, found && styles.cellFound, hinted && styles.cellHinted, invalid && styles.cellInvalid)}
                     data-column={columnIndex}
+                    data-found-tone={foundTone}
                     data-row={rowIndex}
                     data-word-cell="true"
                     disabled={paused || status !== "playing"}
@@ -431,11 +570,23 @@ export function WordSearchGame({ onChooseGame, onExit }: {
               }))}
             </div>
             {paused ? (
-              <div className={styles.pauseOverlay}>
+              <div
+                aria-labelledby="word-search-paused-title"
+                aria-modal="true"
+                className={styles.pauseOverlay}
+                onKeyDown={trapDialogFocus}
+                ref={dialogRef}
+                role="dialog"
+                tabIndex={-1}
+              >
                 <CirclePause aria-hidden="true" />
-                <strong>Game paused</strong>
-                <span>Your puzzle is right where you left it.</span>
-                <PlutoButton onClick={togglePause} variant="primary"><CirclePlay aria-hidden="true" /> Resume</PlutoButton>
+                <h2 id="word-search-paused-title">Game Paused</h2>
+                <p>Your puzzle is right where you left it. You have found {foundWords.length} of {puzzle.words.length} words.</p>
+                <div>
+                  <PlutoButton onClick={togglePause} variant="primary"><CirclePlay aria-hidden="true" /> Resume Game</PlutoButton>
+                  <Button onClick={restartPuzzle} variant="outline"><RotateCcw aria-hidden="true" /> Restart</Button>
+                  <Button onClick={() => leave("exit")} variant="ghost"><ArrowLeft aria-hidden="true" /> Exit Game</Button>
+                </div>
               </div>
             ) : null}
           </div>
@@ -448,7 +599,7 @@ export function WordSearchGame({ onChooseGame, onExit }: {
         <aside className={styles.sidePanel} aria-label="Word search controls and word list">
           <section className={styles.wordCard}>
             <div className={styles.panelHeading}>
-              <div><p className={styles.eyebrow}>Hidden words</p><h2>Find them all</h2></div>
+              <div><p className={styles.eyebrow}><PawPrint aria-hidden="true" /> Hidden words</p><h2>Find them all!</h2></div>
               <span>{foundWords.length}/{puzzle.words.length}</span>
             </div>
             <ul className={styles.wordList}>
@@ -462,11 +613,11 @@ export function WordSearchGame({ onChooseGame, onExit }: {
                 );
               })}
             </ul>
-            <p className={styles.encouragement}>{progress >= 50 ? "Halfway there, word explorer!" : "You're doing great. Keep looking!"}</p>
+            <p className={styles.encouragement}>{getEncouragement(foundWords.length, puzzle.words.length)}</p>
           </section>
 
           <div className={styles.controls}>
-            <Button onClick={togglePause} variant="outline"><CirclePause aria-hidden="true" /> Pause</Button>
+            <PlutoButton className={styles.pauseButton} onClick={togglePause} variant="primary"><CirclePause aria-hidden="true" /> Pause</PlutoButton>
             <Button onClick={restartPuzzle} variant="outline"><RotateCcw aria-hidden="true" /> Restart</Button>
             <Button disabled={remainingHints === 0 || Boolean(hintedCell)} onClick={useHint} variant="outline">
               <Lightbulb aria-hidden="true" /> Hint ({remainingHints})
@@ -484,11 +635,11 @@ export function WordSearchGame({ onChooseGame, onExit }: {
 
       {status === "complete" ? (
         <div className={styles.completionOverlay} role="dialog" aria-modal="true" aria-labelledby="word-search-complete-title">
-          <div className={styles.completionCard}>
-            <Image alt="Pluto celebrating" height={116} src="/images/play/plutopopup.png" width={104} />
+          <div className={styles.completionCard} onKeyDown={trapDialogFocus} ref={dialogRef} tabIndex={-1}>
+            <Image alt="Pluto celebrating with a magnifying glass" height={787} src="/images/play/word-search/pluto-detective.webp" width={720} />
             <span className={styles.celebrationIcon}><Sparkles aria-hidden="true" /></span>
             <p className={styles.eyebrow}>Every word found</p>
-            <h2 id="word-search-complete-title">Amazing! You found them all!</h2>
+            <h2 id="word-search-complete-title">Pawsome! Puzzle Complete!</h2>
             <p>Pluto knew you had it in you. Ready for another challenge?</p>
             <dl className={styles.results}>
               <div><dt>Difficulty</dt><dd>{DIFFICULTY_LABELS[difficulty]}</dd></div>
@@ -500,8 +651,8 @@ export function WordSearchGame({ onChooseGame, onExit }: {
             </dl>
             <div className={styles.completionActions}>
               <PlutoButton onClick={restartPuzzle} showArrow variant="primary">Play Again</PlutoButton>
-              <Button onClick={() => startPuzzle(nextDifficulty(difficulty), category)} variant="outline">Try Harder Difficulty</Button>
-              <Button onClick={() => leave("choose")} variant="ghost">Back to Playroom</Button>
+              <Button onClick={() => startPuzzle(difficulty, category)} variant="outline"><RefreshCw aria-hidden="true" /> New Puzzle</Button>
+              <Button onClick={() => leave("choose")} variant="ghost"><Gamepad2 aria-hidden="true" /> Choose Another Game</Button>
             </div>
           </div>
         </div>
@@ -510,16 +661,50 @@ export function WordSearchGame({ onChooseGame, onExit }: {
   );
 }
 
-function GameHeader({ onBack }: { onBack: () => void }) {
+function GameHeader({
+  fullscreenSupported,
+  isFullscreen,
+  onBack,
+  onToggleFullscreen
+}: {
+  fullscreenSupported: boolean;
+  isFullscreen: boolean;
+  onBack: () => void;
+  onToggleFullscreen: () => void;
+}) {
   return (
     <header className={styles.header}>
-      <Button className={styles.exitButton} onClick={onBack} variant="ghost"><ArrowLeft aria-hidden="true" /> Exit game</Button>
+      <Button className={styles.exitButton} onClick={onBack} variant="ghost"><ArrowLeft aria-hidden="true" /> <span>Exit Game</span></Button>
       <div>
-        <p className={styles.eyebrow}>Pluto&apos;s Playroom</p>
-        <h1 id="word-search-title">Word Search</h1>
+        <p className={styles.eyebrow}><Gamepad2 aria-hidden="true" /> Pluto&apos;s Playroom</p>
+        <h1 id="word-search-title">Word <span>Search</span></h1>
         <p>Search, connect, and discover hidden words with Pluto.</p>
       </div>
+      {fullscreenSupported ? (
+        <Button
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          className={styles.utilityButton}
+          onClick={onToggleFullscreen}
+          variant="ghost"
+        >
+          {isFullscreen ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+        </Button>
+      ) : null}
     </header>
+  );
+}
+
+function GameBackdrop() {
+  return (
+    <div className={styles.backdrop} aria-hidden="true">
+      <span className={styles.stars} />
+      <span className={styles.cloudLeft} />
+      <span className={styles.cloudRight} />
+      <span className={styles.mountains} />
+      <span className={styles.foreground} />
+      <PawPrint className={styles.pawOne} />
+      <PawPrint className={styles.pawTwo} />
+    </div>
   );
 }
 
@@ -570,9 +755,19 @@ function formatTime(totalSeconds: number) {
   return `${minutes}:${seconds}`;
 }
 
-function nextDifficulty(difficulty: WordSearchDifficulty): WordSearchDifficulty {
-  if (difficulty === "easy") return "medium";
-  return "hard";
+function getWordCellFontSize(size: number) {
+  if (size >= 12) return "var(--text-label-lg)";
+  if (size >= 10) return "var(--text-h5)";
+  return "var(--text-h4)";
+}
+
+function getEncouragement(found: number, total: number) {
+  if (found === 0) return "Find your first word!";
+  if (found === total) return "Pawsome! You found them all!";
+  if (found === total - 1) return "One more to go!";
+  if (found * 4 >= total * 3) return "Almost there!";
+  if (found * 2 >= total) return "You're doing great!";
+  return "Great start!";
 }
 
 function isValidPersistedGame(value: PersistedGame): value is PersistedGame {

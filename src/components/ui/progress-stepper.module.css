@@ -36,9 +36,9 @@
 
 .stepLabel {
   max-width: 6.5rem;
-  font-size: 0.68rem;
+  font-size: var(--text-body-xs);
   font-weight: 650;
-  line-height: 1.15;
+  line-height: var(--leading-body-xs);
   text-align: center;
 }
 
@@ -87,7 +87,7 @@
 
 @media (max-width: 760px) {
   .stepLabel {
-    font-size: 0.62rem;
+    font-size: var(--text-body-xs);
   }
 }
 
@@ -99,7 +99,7 @@
   .stepCircle {
     width: 1.45rem;
     height: 1.45rem;
-    font-size: 0.64rem;
+    font-size: var(--text-body-xs);
   }
 
   .stepConnector {
@@ -116,7 +116,7 @@
 
   .mobileStepCopy span {
     color: var(--text-tertiary);
-    font-size: 0.68rem;
+    font-size: var(--text-body-xs);
   }
 
   .mobileStepCopy strong {

@@ -7,13 +7,12 @@ import { CSSProperties, FormEvent, useEffect, useMemo, useRef, useState } from "
 import {
   ArrowLeft,
   Blocks,
+  Cat,
   Circle,
   Crown,
+  Fish,
   Gamepad2,
   Gift,
-  Lightbulb,
-  Lock,
-  PawPrint,
   RotateCcw,
   Search,
   Share2,
@@ -33,6 +32,8 @@ import styles from "./pluto-playground.module.css";
 
 const WordSearchGame = dynamic(() => import("./word-search/word-search-game").then((module) => module.WordSearchGame));
 const BlockPuzzleGame = dynamic(() => import("./block-puzzle/block-puzzle-game").then((module) => module.BlockPuzzleGame));
+const FishRainGame = dynamic(() => import("./fish-rain/fish-rain-game").then((module) => module.FishRainGame));
+const SkateboardKittyGame = dynamic(() => import("./skateboard-kitty/skateboard-kitty-game").then((module) => module.SkateboardKittyGame));
 
 type Mark = "X" | "O" | null;
 type Player = "user" | "pluto";
@@ -45,6 +46,8 @@ type FlowState =
   | "chess"
   | "word-search"
   | "block-puzzle"
+  | "fish-rain"
+  | "skateboard-kitty"
   | "versus"
   | "playing"
   | "user-won"
@@ -181,16 +184,18 @@ export function PlutoPlayground({ rewardTools }: { rewardTools: PlayRewardTool[]
   const chessVisible = flowState === "chess";
   const wordSearchVisible = flowState === "word-search";
   const blockPuzzleVisible = flowState === "block-puzzle";
-  const scrollLocked = popupOpen || flowState === "versus" || gameVisible || chessVisible || wordSearchVisible || blockPuzzleVisible;
+  const fishRainVisible = flowState === "fish-rain";
+  const skateboardKittyVisible = flowState === "skateboard-kitty";
+  const scrollLocked = popupOpen || flowState === "versus" || gameVisible || chessVisible || wordSearchVisible || blockPuzzleVisible || fishRainVisible || skateboardKittyVisible;
   const thinking = flowState === "playing" && turn === "pluto";
   const outcome = getOutcomeFromState(flowState);
   const status = getStatusText(flowState, turn, thinking);
   const rewardLogo = useMemo(() => getFaviconLogoUrl(selectedReward?.domain), [selectedReward?.domain]);
 
   useEffect(() => {
-    document.documentElement.toggleAttribute("data-play-immersive", flowState === "versus" || gameVisible || chessVisible || wordSearchVisible || blockPuzzleVisible || resultOpen);
+    document.documentElement.toggleAttribute("data-play-immersive", flowState === "versus" || gameVisible || chessVisible || wordSearchVisible || blockPuzzleVisible || fishRainVisible || skateboardKittyVisible || resultOpen);
     return () => document.documentElement.removeAttribute("data-play-immersive");
-  }, [blockPuzzleVisible, chessVisible, flowState, gameVisible, resultOpen, wordSearchVisible]);
+  }, [blockPuzzleVisible, chessVisible, fishRainVisible, flowState, gameVisible, resultOpen, skateboardKittyVisible, wordSearchVisible]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -365,6 +370,14 @@ export function PlutoPlayground({ rewardTools }: { rewardTools: PlayRewardTool[]
     setFlowState("block-puzzle");
   }
 
+  function chooseFishRain() {
+    setFlowState("fish-rain");
+  }
+
+  function chooseSkateboardKitty() {
+    setFlowState("skateboard-kitty");
+  }
+
   function startGame(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     const nextName = sanitizePlayerName(nameInput);
@@ -466,7 +479,7 @@ export function PlutoPlayground({ rewardTools }: { rewardTools: PlayRewardTool[]
   }
 
   return (
-    <main className={cn(styles.stage, flowState === "landing" && styles.landingStage, (gameVisible || chessVisible || wordSearchVisible || blockPuzzleVisible) && styles.gameStage)}>
+    <main className={cn(styles.stage, flowState === "landing" && styles.landingStage, (gameVisible || chessVisible || wordSearchVisible || blockPuzzleVisible || fishRainVisible || skateboardKittyVisible) && styles.gameStage)}>
       {flowState === "landing" || modalOpen ? (
         <div className={styles.videoLayer} aria-hidden="true">
           <video
@@ -613,6 +626,20 @@ export function PlutoPlayground({ rewardTools }: { rewardTools: PlayRewardTool[]
         />
       ) : null}
 
+      {fishRainVisible ? (
+        <FishRainGame
+          onChooseGame={() => setFlowState("game-selection")}
+          onExit={() => setFlowState("landing")}
+        />
+      ) : null}
+
+      {skateboardKittyVisible ? (
+        <SkateboardKittyGame
+          onChooseGame={() => setFlowState("game-selection")}
+          onExit={() => setFlowState("landing")}
+        />
+      ) : null}
+
       <Dialog.Root open={modalOpen} onOpenChange={(open) => !open && closeGameModal()}>
         <Dialog.Portal>
           <Dialog.Overlay className={styles.modalOverlay} />
@@ -704,27 +731,35 @@ export function PlutoPlayground({ rewardTools }: { rewardTools: PlayRewardTool[]
                     </PlutoButton>
                   </article>
 
-                  <article className={styles.gameChoice} data-disabled="true">
+                  <article className={cn(styles.gameChoice, styles.gameChoiceAvailable, styles.fishRainChoice)}>
                     <div className={styles.gamePreview} aria-hidden="true">
-                      <PawPrint />
+                      <Fish />
+                      <span className={styles.fishRainDrop} />
                     </div>
                     <div>
-                      <h3>Memory Match</h3>
-                      <span className={styles.gameMeta}>Memory · Single Player</span>
+                      <h3>Fish Rain</h3>
+                      <span className={styles.gameMeta}>Arcade · Single Player</span>
                     </div>
-                    <span className={styles.soonBadge}><Lock aria-hidden="true" />Coming soon</span>
+                    <PlutoButton ariaLabel="Play Fish Rain" onClick={chooseFishRain} showArrow type="button" variant="primary">
+                      Play Now
+                    </PlutoButton>
                   </article>
 
-                  <article className={styles.gameChoice} data-disabled="true">
+                  <article className={cn(styles.gameChoice, styles.gameChoiceAvailable, styles.skateboardKittyChoice)}>
                     <div className={styles.gamePreview} aria-hidden="true">
-                      <Lightbulb />
+                      <Cat />
+                      <span className={styles.skateboardDeck} />
+                      <span className={styles.kittyFish} />
                     </div>
                     <div>
-                      <h3>Prompt Puzzle</h3>
-                      <span className={styles.gameMeta}>AI Puzzle · Single Player</span>
+                      <h3>Skateboard Kitty</h3>
+                      <span className={styles.gameMeta}>Runner · Single Player</span>
                     </div>
-                    <span className={styles.soonBadge}><Lock aria-hidden="true" />Coming soon</span>
+                    <PlutoButton ariaLabel="Play Skateboard Kitty" onClick={chooseSkateboardKitty} showArrow type="button" variant="primary">
+                      Play Now
+                    </PlutoButton>
                   </article>
+
                 </div>
                 <p className={styles.selectionFooter}>Play, win, and discover a surprise!</p>
               </>

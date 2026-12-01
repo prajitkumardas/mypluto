@@ -78,7 +78,7 @@ test("supports click, keyboard, drag, pause, and local best score", async ({ pag
   await expect(page.locator('[data-block-cell][data-color]')).toHaveCount(firstCellCount + secondCells.length);
 
   await page.getByRole("button", { name: "Pause" }).click();
-  await expect(page.getByText("Game paused", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Game Paused" })).toBeVisible();
   await expect(board.getByRole("gridcell").first()).toBeDisabled();
   await page.getByRole("button", { name: /Resume/ }).last().click();
 
@@ -91,15 +91,33 @@ test("supports click, keyboard, drag, pause, and local best score", async ({ pag
 
   const savedBest = await page.evaluate(() => JSON.parse(window.localStorage.getItem("pluto-block-puzzle-best") || "null"));
   expect(savedBest?.data?.score).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: "How to Play" }).click();
+  await expect(page.getByRole("heading", { name: "How to Play" })).toBeVisible();
+  await page.getByRole("button", { name: "Got it" }).click();
+
+  await page.getByRole("button", { name: "Restart", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Start a New Game?" })).toBeVisible();
+  await page.getByRole("button", { name: "Keep Playing" }).click();
+  await expect(page.locator('[data-current-score="true"]')).not.toHaveText("0");
+  await page.getByRole("button", { name: "Restart", exact: true }).click();
+  await page.getByRole("button", { name: "Restart Game" }).click();
+  await expect(page.locator('[data-current-score="true"]')).toHaveText("0");
+  await expect(page.getByText("3 left", { exact: true })).toBeVisible();
 });
 
-for (const width of [320, 360, 375, 390, 430]) {
-  test(`board and tray fit a ${width}px mobile viewport`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
+for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1366, 1440, 1920]) {
+  test(`board and tray fit a ${width}px viewport`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width <= 430 ? 844 : width <= 1024 ? 900 : 941 });
     await expect(page.getByRole("grid", { name: "Block Puzzle board" }).getByRole("gridcell")).toHaveCount(64);
     await expect(page.locator("[data-piece-index]")).toHaveCount(3);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+    const boardBox = await page.getByRole("grid", { name: "Block Puzzle board" }).boundingBox();
+    expect(boardBox).not.toBeNull();
+    expect(Math.abs(boardBox!.width - boardBox!.height)).toBeLessThanOrEqual(1);
+    expect(boardBox!.x).toBeGreaterThanOrEqual(0);
+    expect(boardBox!.x + boardBox!.width).toBeLessThanOrEqual(width + 1);
   });
 }
 

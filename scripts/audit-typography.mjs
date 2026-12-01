@@ -37,7 +37,8 @@ for (const file of listFiles(sourceRoot)) {
   if (rel.endsWith(".css") && !allowedFiles.has(rel)) {
     for (const match of text.matchAll(cssDeclarationPattern)) {
       const value = match[1].trim();
-      if (!value.includes("var(--text-") && !value.includes("var(--leading-") && !value.includes("var(--tracking-") && !value.includes("var(--font-")) {
+      const isNonTextVisibilityRule = match[0].startsWith("font-size") && value === "0";
+      if (!isNonTextVisibilityRule && !value.includes("var(--text-") && !value.includes("var(--leading-") && !value.includes("var(--tracking-") && !value.includes("var(--font-")) {
         violations.push(`${rel}: '${match[0]}' should reference typography tokens.`);
       }
     }

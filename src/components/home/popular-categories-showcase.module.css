@@ -175,7 +175,7 @@
   font-size: var(--text-label-sm);
   font-weight: var(--font-weight-medium);
   line-height: var(--leading-label-sm);
-  letter-spacing: 0.16em;
+  letter-spacing: var(--tracking-overline);
   text-transform: uppercase;
 }
 
@@ -203,10 +203,10 @@
   max-width: 14rem;
   margin-top: clamp(1.25rem, 2.3vw, 1.7rem);
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 2.1vw, 2.35rem);
+  font-size: var(--text-h3);
   font-weight: var(--font-weight-semibold);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  line-height: var(--leading-h3);
+  letter-spacing: var(--tracking-h3);
   text-wrap: balance;
 }
 
@@ -218,8 +218,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   color: rgba(255, 255, 255, 0.6);
-  font-size: clamp(0.875rem, 1.1vw, 0.9375rem);
-  line-height: 1.55;
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
 }
 
 .cardTags {

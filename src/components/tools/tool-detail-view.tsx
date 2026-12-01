@@ -12,6 +12,7 @@ import {
   ExternalLink,
   FileCheck2,
   Globe2,
+  Info,
   Layers3,
   Link2,
   MonitorSmartphone,
@@ -85,12 +86,12 @@ export type ToolDetailViewModel = {
 
 export function ToolDetailView({ tool }: { tool: ToolDetailViewModel }) {
   const details = [
-    { icon: CircleDollarSign, label: "Pricing", value: tool.pricing },
-    { icon: BadgeCheck, label: "Free plan", value: tool.freePlan },
-    { icon: Users, label: "Best for", value: listText(tool.bestFor, 2) },
-    { icon: MonitorSmartphone, label: "Platforms", value: listText(tool.platforms, 3) },
-    { icon: Code2, label: "API", value: tool.api },
-    { icon: Link2, label: "Integrations", value: listText(tool.integrations, 3) }
+    { compactStatus: true, icon: CircleDollarSign, label: "Pricing", value: tool.pricing },
+    { compactStatus: true, icon: BadgeCheck, label: "Free plan", value: tool.freePlan },
+    { compactStatus: true, icon: Code2, label: "API", value: tool.api },
+    { compactStatus: true, icon: Link2, label: "Integrations", value: listText(tool.integrations, 3) },
+    { fullWidth: true, icon: MonitorSmartphone, label: "Platforms", value: listText(tool.platforms, 3) },
+    { fullWidth: true, icon: Users, label: "Best for", value: listText(tool.bestFor, 2) }
   ];
   const quickFacts = [
     ["Category", tool.category],
@@ -161,7 +162,7 @@ export function ToolDetailView({ tool }: { tool: ToolDetailViewModel }) {
               <dl className={styles.factGrid}>
                 {details.map((item) => <DetailFact key={item.label} {...item} />)}
               </dl>
-              <p className={styles.freshness}>Pricing last checked: {tool.lastChecked}. Verify current plan terms on the official site.</p>
+              <p className={styles.freshness}><Info aria-hidden="true" />Pricing last checked: {tool.lastChecked}. Verify current plan terms on the official site.</p>
             </section>
 
             {capabilities.length > 0 ? (
@@ -216,13 +217,6 @@ export function ToolDetailView({ tool }: { tool: ToolDetailViewModel }) {
               </dl>
             </SidebarCard>
 
-            {tool.similarTools.length > 0 ? (
-              <SidebarCard title="Alternatives to consider">
-                <div className={styles.alternativesList}>
-                  {tool.similarTools.slice(0, 4).map((item) => <AlternativeRow key={item.slug} tool={item} />)}
-                </div>
-              </SidebarCard>
-            ) : null}
           </aside>
         </div>
 
@@ -282,9 +276,9 @@ function SectionHeading({ title }: { title: string }) {
   return <h2 className={styles.sectionHeading}>{title}</h2>;
 }
 
-function DetailFact({ icon: Icon, label, value }: { icon: typeof CircleDollarSign; label: string; value: string }) {
+function DetailFact({ compactStatus, fullWidth, icon: Icon, label, value }: { compactStatus?: boolean; fullWidth?: boolean; icon: typeof CircleDollarSign; label: string; value: string }) {
   return (
-    <div className={styles.detailFact}>
+    <div className={cn(styles.detailFact, fullWidth && styles.detailFactFull)} data-compact-status={compactStatus || undefined}>
       <dt><span aria-hidden="true"><Icon /></span>{label}</dt>
       <dd>{value}</dd>
     </div>
@@ -334,16 +328,6 @@ function SidebarCard({ children, title }: { children: React.ReactNode; title: st
 
 function CompactFact({ href, label, value }: { href?: string; label: string; value: string }) {
   return <div><dt>{label}</dt><dd>{href ? <a href={href} rel="noreferrer" target="_blank">{value}<ExternalLink aria-hidden="true" /></a> : value}</dd></div>;
-}
-
-function AlternativeRow({ tool }: { tool: ToolDetailAlternative }) {
-  return (
-    <Link className={styles.alternativeRow} href={tool.href}>
-      <ToolLogo className={styles.altLogo} name={tool.name} src={tool.logoUrl} />
-      <span><strong>{tool.name}</strong><small>{tool.category}</small></span>
-      <ArrowRight aria-hidden="true" />
-    </Link>
-  );
 }
 
 function SimilarToolCard({ tool }: { tool: ToolDetailAlternative }) {

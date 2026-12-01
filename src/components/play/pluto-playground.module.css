@@ -1071,9 +1071,9 @@
   margin: 4px 0 0;
   color: #ffffff;
   font-family: var(--font-display);
-  font-size: clamp(1rem, 1.45vw, 1.2rem);
+  font-size: var(--text-h6);
   font-weight: var(--font-weight-medium);
-  line-height: 1.15;
+  line-height: var(--leading-h6);
   letter-spacing: var(--tracking-h3);
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.26);
 }
@@ -1383,18 +1383,18 @@
   margin: 0 0 0.45rem;
   color: #a78bfa;
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 4vw, 3.25rem);
+  font-size: var(--text-h1);
   font-style: italic;
   font-weight: var(--font-weight-semibold);
-  line-height: 1;
+  line-height: var(--leading-play-tight);
 }
 
 .winTitle {
   color: #ffffff;
-  font-size: clamp(1.25rem, 1.8vw, 1.75rem);
+  font-size: var(--text-h4);
   font-weight: var(--font-weight-bold);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  line-height: var(--leading-h4);
+  letter-spacing: var(--tracking-h4);
   text-align: center;
   text-shadow: 0 8px 30px rgba(0, 0, 0, 0.36);
 }
@@ -1411,8 +1411,8 @@
   max-width: 100%;
   margin-top: 0.85rem;
   color: rgba(255, 255, 255, 0.66);
-  font-size: 1rem;
-  line-height: 1.55;
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
   text-align: center;
   white-space: nowrap;
 }
@@ -1593,10 +1593,10 @@
   overflow: hidden;
   color: #ffffff;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--text-h5);
   font-weight: var(--font-weight-semibold);
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  line-height: var(--leading-h5);
+  letter-spacing: var(--tracking-h5);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1615,10 +1615,10 @@
 
 .rewardTitle {
   margin-top: 1.35rem;
-  font-size: clamp(1.75rem, 4vw, 2rem);
+  font-size: var(--text-h3);
   font-weight: var(--font-weight-bold);
-  line-height: 1.08;
-  letter-spacing: -0.035em;
+  line-height: var(--leading-h3);
+  letter-spacing: var(--tracking-h3);
 }
 
 .rewardTitle span {
@@ -1630,7 +1630,7 @@
 
 .rewardCopy {
   margin-top: 0.45rem;
-  font-size: 1rem;
+  font-size: var(--text-body-md);
 }
 
 .rewardReveal .resultActions {
@@ -2235,8 +2235,8 @@
 
   .selectionModalContent .gameChoice h3 {
     margin-top: 3px;
-    font-size: 1rem;
-    line-height: 1.15;
+    font-size: var(--text-h6);
+    line-height: var(--leading-h6);
   }
 
   .selectionModalContent .gameChoice p {
@@ -2342,18 +2342,18 @@
 
   .winHooray {
     margin-bottom: 0.3rem;
-    font-size: clamp(2.1rem, 9vw, 2.5rem);
+    font-size: var(--text-h1);
   }
 
   .winTitle {
-    font-size: clamp(1.1rem, 4.5vw, 1.3rem);
+    font-size: var(--text-h4);
     text-align: center;
   }
 
   .winCopy {
     margin-top: 0.75rem;
-    font-size: clamp(0.75rem, 3.3vw, 0.875rem);
-    line-height: 1.45;
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-body-sm);
     text-align: center;
   }
 
@@ -2385,7 +2385,7 @@
 
   .rewardTitle {
     margin-top: 1rem;
-    font-size: clamp(1.45rem, 7vw, 1.75rem);
+    font-size: var(--text-h3);
   }
 
   .rewardCopy {
@@ -2410,16 +2410,16 @@
 
   .winHooray {
     margin-bottom: 0.2rem;
-    font-size: 2rem;
+    font-size: var(--text-h1);
   }
 
   .winTitle {
-    font-size: 1.125rem;
+    font-size: var(--text-h6);
   }
 
   .winCopy {
     margin-top: 0.5rem;
-    line-height: 1.35;
+    line-height: var(--leading-body-sm);
   }
 
   .winRewardCta {
@@ -2496,6 +2496,89 @@
   transform: rotate(-4deg);
 }
 
+.selectionModalContent .fishRainChoice .gamePreview {
+  position: relative;
+}
+
+.selectionModalContent .fishRainChoice .gamePreview svg {
+  position: static;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #d5f7ff, #69cce9);
+  color: #235b82;
+  padding: 9px;
+  stroke-width: 2.4;
+  transform: rotate(5deg);
+  animation: fish-rain-preview 2.6s ease-in-out infinite;
+}
+
+.fishRainDrop {
+  position: absolute;
+  top: 8px;
+  right: calc(50% - 36px);
+  width: 7px;
+  height: 11px;
+  border-radius: 999px 999px 999px 2px;
+  transform: rotate(45deg);
+  background: #8be4ff;
+  box-shadow: -52px 17px 0 -1px #8be4ff;
+  animation: fish-rain-drop 1.9s ease-in infinite;
+}
+
+.selectionModalContent .skateboardKittyChoice .gamePreview {
+  position: relative;
+}
+
+.selectionModalContent .skateboardKittyChoice .gamePreview svg {
+  position: static;
+  z-index: 2;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ffd2ad, #ee8d4d);
+  color: #633554;
+  padding: 8px;
+  stroke-width: 2.4;
+  transform: rotate(-4deg);
+  animation: kitty-skate-preview 2.4s ease-in-out infinite;
+}
+
+.skateboardDeck {
+  position: absolute;
+  z-index: 3;
+  right: 5px;
+  bottom: 0;
+  width: 48px;
+  height: 7px;
+  border-radius: 999px;
+  background: #c8ff5a;
+  box-shadow: -14px 6px 0 -2px #2b1b31, 13px 6px 0 -2px #2b1b31;
+  transform: rotate(-5deg);
+}
+
+.kittyFish {
+  position: absolute;
+  z-index: 1;
+  top: -2px;
+  right: -3px;
+  width: 14px;
+  height: 9px;
+  border-radius: 60% 45% 45% 60%;
+  background: #ffe36d;
+  box-shadow: 0 0 10px rgba(255, 227, 109, 0.55);
+}
+
+.kittyFish::before {
+  position: absolute;
+  top: 1px;
+  left: -6px;
+  border-top: 4px solid transparent;
+  border-right: 7px solid #ffe36d;
+  border-bottom: 4px solid transparent;
+  content: "";
+}
+
 .gameMeta {
   display: block;
   margin-top: 6px;
@@ -2511,7 +2594,7 @@
   }
 
   .selectionModalContent .gameChoices {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -2560,7 +2643,51 @@
     padding: 8px;
   }
 
+  .selectionModalContent .fishRainChoice {
+    min-height: 132px;
+  }
+
+  .selectionModalContent .fishRainChoice .gamePreview svg {
+    width: 40px;
+    height: 40px;
+    padding: 7px;
+  }
+
+  .selectionModalContent .skateboardKittyChoice {
+    min-height: 132px;
+  }
+
+  .selectionModalContent .skateboardKittyChoice .gamePreview svg {
+    width: 40px;
+    height: 40px;
+    padding: 6px;
+  }
+
   .selectionModalContent .chessChoice p {
     max-width: 16rem;
+  }
+}
+
+@keyframes fish-rain-preview {
+  0%, 100% { transform: translateY(-3px) rotate(5deg); }
+  50% { transform: translateY(4px) rotate(-3deg); }
+}
+
+@keyframes fish-rain-drop {
+  0% { opacity: 0; translate: 0 -8px; }
+  30% { opacity: 0.9; }
+  100% { opacity: 0; translate: 0 38px; }
+}
+
+@keyframes kitty-skate-preview {
+  0%, 100% { translate: -2px 1px; rotate: -4deg; }
+  50% { translate: 4px -2px; rotate: 2deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selectionModalContent .fishRainChoice .gamePreview svg,
+  .fishRainDrop,
+  .selectionModalContent .skateboardKittyChoice .gamePreview svg {
+    animation: none;
   }
 }

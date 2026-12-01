@@ -124,9 +124,9 @@
 }
 
 .builderTitle h2 {
-  font-size: clamp(2rem, 3vw, 3.1rem);
-  line-height: 1.04;
-  letter-spacing: -0.035em;
+  font-size: var(--text-h1);
+  line-height: var(--leading-h1);
+  letter-spacing: var(--tracking-h1);
 }
 
 .builderTitle p,
@@ -842,7 +842,7 @@
   }
 
   .builderTitle h2 {
-    font-size: clamp(1.75rem, 9vw, 2.3rem);
+    font-size: var(--text-h1);
   }
 
   .builderControls {

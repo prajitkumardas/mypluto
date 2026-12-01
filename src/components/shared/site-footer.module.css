@@ -63,8 +63,8 @@
   max-width: 24rem;
   margin: 1.25rem 0 0;
   color: var(--footer-muted);
-  font-size: clamp(0.86rem, 1vw, 0.96rem);
-  line-height: 1.55;
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
   text-wrap: pretty;
 }
 
@@ -79,7 +79,7 @@
   color: rgba(196, 181, 253, 0.72);
   font-size: var(--text-overline);
   font-weight: var(--font-weight-bold);
-  letter-spacing: 0.13em;
+  letter-spacing: var(--tracking-overline);
   line-height: var(--leading-overline);
   text-transform: uppercase;
 }
@@ -100,7 +100,7 @@
   align-items: center;
   color: rgba(255, 255, 255, 0.9);
   font-family: var(--font-display);
-  font-size: clamp(0.84rem, 1vw, 0.96rem);
+  font-size: var(--text-label-md);
   font-weight: var(--font-weight-medium);
   line-height: var(--leading-label-lg);
   text-decoration: none;
@@ -127,7 +127,7 @@
 .emailLink {
   max-width: 100%;
   overflow-wrap: anywhere;
-  font-size: clamp(0.86rem, 1vw, 0.98rem);
+  font-size: var(--text-body-sm);
 }
 
 .contactCopy {
@@ -135,7 +135,7 @@
   margin: 0.75rem 0 0;
   color: var(--footer-muted);
   font-size: var(--text-body-sm);
-  line-height: 1.55;
+  line-height: var(--leading-body-sm);
 }
 
 .socialList {
@@ -228,10 +228,10 @@
   justify-self: center;
   color: inherit;
   font-family: var(--font-display);
-  font-size: clamp(7.5rem, 18vw, 18.5rem);
+  font-size: var(--text-footer-wordmark);
   font-weight: 750;
-  line-height: 0.86;
-  letter-spacing: -0.065em;
+  line-height: var(--leading-play-display);
+  letter-spacing: var(--tracking-hero-brand);
   padding-block: 0.18em 0.12em;
   text-decoration: none;
   text-align: center;
@@ -376,7 +376,7 @@
     gap: 2.75rem clamp(1.5rem, 8vw, 4rem);
   }
 
-  .wordmarkLink { font-size: clamp(5.7rem, 19vw, 9rem); }
+  .wordmarkLink { font-size: var(--text-footer-wordmark); }
 
   .wordmarkStage { margin-top: -0.75rem; }
 
@@ -397,7 +397,7 @@
 
   .brandCopy {
     margin-top: 1rem;
-    font-size: 0.84rem;
+    font-size: var(--text-body-sm);
   }
 
   .navigation { gap: 2.25rem 1rem; }
@@ -406,7 +406,7 @@
   .footerLink,
   .emailLink {
     min-height: 38px;
-    font-size: 0.82rem;
+    font-size: var(--text-label-md);
   }
 
   .navigation .group:last-child { grid-column: 1 / -1; }
@@ -416,8 +416,8 @@
   }
 
   .wordmarkLink {
-    font-size: clamp(3.5rem, 18.5vw, 6.8rem);
-    line-height: 0.9;
+    font-size: var(--text-footer-wordmark);
+    line-height: var(--leading-play-display);
   }
 
   .dustLayer span:nth-child(n + 13) { display: none; }

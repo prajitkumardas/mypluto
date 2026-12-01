@@ -80,15 +80,15 @@
 .successState h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.85rem, 4vw, 2.5rem);
+  font-size: var(--text-h2);
   font-weight: var(--font-weight-bold);
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  line-height: var(--leading-h2);
+  letter-spacing: var(--tracking-h2);
   text-wrap: balance;
 }
 
 .centerState > p,
-.successState > p { max-width: 35rem; margin: 0; color: var(--text-secondary); line-height: 1.55; }
+.successState > p { max-width: 35rem; margin: 0; color: var(--text-secondary); line-height: var(--leading-body-md); }
 
 .mascot {
   position: absolute;
@@ -176,7 +176,7 @@
 .previewMain > span { color: var(--text-tertiary); font-size: var(--text-body-sm); }
 .previewMain > p { margin: .35rem 0; color: var(--text-secondary); font-size: var(--text-body-sm); }
 .previewMain > div { display: flex; flex-wrap: wrap; gap: .35rem; }
-.previewMain em { border-radius: 999px; background: rgba(124,58,237,.14); color: #c4b5fd; padding: .25rem .55rem; font-size: .68rem; font-style: normal; }
+.previewMain em { border-radius: 999px; background: rgba(124,58,237,.14); color: #c4b5fd; padding: .25rem .55rem; font-size: var(--text-body-xs); font-style: normal; }
 .editButtons { display: grid; gap: .35rem; }
 .editButtons button { border: 0; background: transparent; color: #a78bfa; font-size: var(--text-label-sm); cursor: pointer; }
 .editButtons button:hover { color: #fff; }
@@ -193,7 +193,7 @@
 .successState { min-height: 390px; }
 .successState .mascot { animation: mascotIn 260ms 80ms cubic-bezier(.22,1,.36,1) both; }
 .playful { margin-top: 1.8rem !important; color: #b99cff !important; font-family: var(--font-playful); font-weight: 700; }
-.status { color: var(--status-success) !important; font-size: var(--text-label-md); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.status { color: var(--status-success) !important; font-size: var(--text-label-md); font-weight: 700; text-transform: uppercase; letter-spacing: var(--tracking-overline); }
 .successState code { border: 1px solid rgba(139,92,246,.35); border-radius: 999px; background: rgba(124,58,237,.12); color: #d8c7ff; padding: .5rem .85rem; font-family: var(--font-body); font-size: var(--text-label-md); font-weight: 700; }
 
 @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
@@ -219,7 +219,7 @@
   .centerState,
   .successState { min-height: 430px; }
   .centerState h2,
-  .successState h2 { font-size: clamp(1.65rem, 8vw, 2rem); }
+  .successState h2 { font-size: var(--text-h3); }
   .stepActions > * { flex: 1 1 0; min-width: 0; }
   .centerActions { width: 100%; }
   .centerActions > * { width: 100%; }

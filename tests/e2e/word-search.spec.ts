@@ -36,9 +36,13 @@ test("starts a valid puzzle, finds a word, and pauses cleanly", async ({ page })
   await expect(page.getByText("1 / 8", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Pause" }).click();
-  await expect(page.getByText("Game paused", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /Resume/ }).click();
-  await expect(page.getByText("Game paused", { exact: true })).toBeHidden();
+  const pauseDialog = page.getByRole("dialog", { name: "Game Paused" });
+  await expect(pauseDialog).toBeVisible();
+  await expect(pauseDialog.getByRole("button", { name: "Resume Game" })).toBeVisible();
+  await expect(pauseDialog.getByRole("button", { name: "Restart" })).toBeVisible();
+  await expect(pauseDialog.getByRole("button", { name: "Exit Game" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pauseDialog).toBeHidden();
 
   const keyboardTarget = await locateFirstTarget(page, 10, target.word);
   const keyboardStart = page.locator(`[data-row="${keyboardTarget.start.row}"][data-column="${keyboardTarget.start.column}"]`);
@@ -72,14 +76,40 @@ test("generator produces valid puzzles for every category and difficulty", () =>
   }));
 });
 
-for (const width of [320, 375, 390, 430]) {
-  test(`hard mode fits a ${width}px mobile viewport`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
+const RESPONSIVE_VIEWPORTS = [
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 360, height: 800 },
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+  { width: 844, height: 390 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 1366 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 720 },
+  { width: 1366, height: 768 },
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1440 }
+];
+
+for (const { width, height } of RESPONSIVE_VIEWPORTS) {
+  test(`hard mode fits a ${width}x${height} viewport`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
     await page.getByRole("button", { name: /Hard/ }).click();
     await page.getByRole("button", { name: "Start Word Search" }).click();
-    await expect(page.getByRole("grid", { name: /Hard word search board/ }).getByRole("gridcell")).toHaveCount(144);
+    const board = page.getByRole("grid", { name: /Hard word search board/ });
+    await expect(board.getByRole("gridcell")).toHaveCount(144);
+    await expect(page.locator("[data-target-word]")).toHaveCount(10);
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Hint/ })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+    const boardBox = await board.boundingBox();
+    expect(boardBox).not.toBeNull();
+    expect(Math.abs(boardBox!.width - boardBox!.height)).toBeLessThanOrEqual(1);
+    expect(boardBox!.x).toBeGreaterThanOrEqual(0);
+    expect(boardBox!.x + boardBox!.width).toBeLessThanOrEqual(width + 1);
   });
 }
 

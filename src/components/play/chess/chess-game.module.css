@@ -48,9 +48,9 @@
   margin: 0;
   color: #fff;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-size: var(--text-h2);
   font-weight: var(--font-weight-bold);
-  line-height: 1.05;
+  line-height: var(--leading-h2);
 }
 
 .titleBlock > p:last-child {
@@ -201,7 +201,7 @@
   margin: 0;
   color: rgba(239, 233, 255, 0.86);
   font-size: var(--text-body-sm);
-  line-height: 1.4;
+  line-height: var(--leading-body-sm);
 }
 
 .boardFrame {
@@ -324,9 +324,9 @@
   position: absolute;
   z-index: 4;
   color: rgba(40, 21, 63, 0.78);
-  font-size: clamp(0.48rem, 1vw, 0.68rem);
+  font-size: var(--text-game-coordinate);
   font-weight: var(--font-weight-bold);
-  line-height: 1;
+  line-height: var(--leading-play-tight);
   pointer-events: none;
 }
 
@@ -506,7 +506,7 @@
   .exitButton { position: static; width: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 0; }
   .exitButton svg { width: 19px; height: 19px; }
   .titleBlock { grid-column: 2; }
-  .titleBlock h1 { font-size: clamp(1.45rem, 7vw, 1.8rem); }
+  .titleBlock h1 { font-size: var(--text-h2); }
   .titleBlock > p:last-child { display: none; }
   .gameLayout { display: block; }
   .primaryColumn { gap: 9px; }
@@ -516,7 +516,7 @@
   .playerIcon { width: 36px; height: 36px; flex-basis: 36px; }
   .reaction { min-height: 48px; padding-block: 3px; }
   .reaction img { width: 44px; height: 44px; flex-basis: 44px; }
-  .reaction p { font-size: clamp(.75rem, 3.5vw, .875rem); }
+  .reaction p { font-size: var(--text-body-sm); }
   .boardFrame { width: min(100%, calc(100vw - 32px)); max-width: 560px; border-width: 4px; border-radius: 14px; }
   .board { border-radius: 10px; }
   .mobileControls { display: block; }
